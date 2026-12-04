@@ -235,6 +235,15 @@ body {
 .btn-icon:active { transform: scale(0.92); }
 .btn-icon:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.25); }
 .btn-icon-danger:hover { background: rgba(244, 63, 94, 0.2); border-color: var(--rose-500); }
+.btn-icon.wake-active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.22);
+}
+.btn-icon.wake-off {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
 
 /* ==========================================================================
    KAYDIRILABİLİR SEKME ÇUBUĞU (SWIPE NAV BAR — 5 SÜTUN TEK SATIR NET GÖRÜNÜM)

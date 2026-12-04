@@ -1598,6 +1598,158 @@ function triggerHaptic(duration = 20) {
 }
 
 // ==========================================================================
+// EKRAN KİLİTLENMESİNİ ÖNLEME (WAKE LOCK API + HTTP SESSİZ VİDEO YEDEĞİ)
+// ==========================================================================
+const WAKE_LOCK_STORAGE_KEY = 'king_keep_screen_awake';
+const NOSLEEP_MP4_DATA_URI = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMWbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAA+gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAkF0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAA+gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAIAAAACAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAPoAAAAAAABAAAAAAG5bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAQABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABZG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAASRzdGJsAAAAwHN0c2QAAAAAAAAAAQAAALBhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAIAAgBIAAAASAAAAAAAAAABFExhdmM2My4xLjEwMiBsaWJ4MjY0AAAAAAAAAAAAAAAAGP//AAAANmF2Y0MBZAAK/+EAGWdkAAqs2V+IiMBEAAADAAQAAAMACDxIllgBAAZo6+PLIsD9+PgAAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAFigAAAAAAAAAGHN0dHMAAAAAAAAAAQAAAAEAAEAAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAABAAAAAQAAABRzdHN6AAAAAAAAAsUAAAABAAAAFHN0Y28AAAAAAAAAAQAAA0YAAABhdWR0YQAAAFltZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAACxpbHN0AAAAJKl0b28AAAAcZGF0YQAAAAEAAAAATGF2ZjYzLjEuMTAyAAAACGZyZWUAAALNbWRhdAAAAq0GBf//qdxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjUgcjMyMjIgYjM1NjA1YSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjUgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpbW5zOiBjYWJhYz0xIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMTMgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NDAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAAEGWIhAAV//73ye/Apuvb34E=';
+
+let wakeLockSentinel = null;
+let noSleepVideo = null;
+let wakeLockUserInteracted = false;
+
+function isKeepAwakeEnabled() {
+  try {
+    return localStorage.getItem(WAKE_LOCK_STORAGE_KEY) !== 'false';
+  } catch (e) {
+    return true;
+  }
+}
+
+function setKeepAwakeEnabled(enabled) {
+  try {
+    localStorage.setItem(WAKE_LOCK_STORAGE_KEY, enabled ? 'true' : 'false');
+  } catch (e) {}
+  updateWakeLockButtonUI();
+  if (enabled) {
+    enableKeepAwake(true);
+  } else {
+    disableKeepAwake();
+  }
+}
+
+function updateWakeLockButtonUI() {
+  const btn = document.getElementById('btnWakeLock');
+  if (!btn) return;
+  const enabled = isKeepAwakeEnabled();
+  btn.classList.toggle('wake-active', enabled);
+  btn.classList.toggle('wake-off', !enabled);
+  btn.textContent = enabled ? '☀️' : '🌙';
+  btn.title = enabled
+    ? 'Ekranı Açık Tut: Açık (Kilitlenmeyi Önler)'
+    : 'Ekranı Açık Tut: Kapalı (Dokunarak Açın)';
+}
+
+function ensureNoSleepVideo() {
+  if (noSleepVideo) return noSleepVideo;
+  const video = document.createElement('video');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.setAttribute('muted', '');
+  video.setAttribute('loop', '');
+  video.setAttribute('aria-hidden', 'true');
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.src = NOSLEEP_MP4_DATA_URI;
+  video.style.cssText = 'position:fixed;width:1px;height:1px;top:-10px;left:-10px;opacity:0.001;pointer-events:none;z-index:-1;';
+  document.body.appendChild(video);
+  noSleepVideo = video;
+  return noSleepVideo;
+}
+
+async function enableKeepAwake(fromUserGesture = false) {
+  if (!isKeepAwakeEnabled()) return;
+  if (document.visibilityState !== 'visible') return;
+
+  // 1) Modern Screen Wake Lock API (HTTPS / localhost)
+  if (!wakeLockSentinel && typeof navigator !== 'undefined' && 'wakeLock' in navigator && window.isSecureContext) {
+    try {
+      const sentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinel = sentinel;
+      sentinel.addEventListener('release', () => {
+        if (wakeLockSentinel === sentinel) {
+          wakeLockSentinel = null;
+        }
+      });
+    } catch (e) {
+      wakeLockSentinel = null;
+    }
+  }
+
+  // 2) HTTP veya Wake Lock desteklemeyen cihazlar için sessiz döngülü video yedeği
+  if (!wakeLockSentinel && (fromUserGesture || wakeLockUserInteracted)) {
+    try {
+      const video = ensureNoSleepVideo();
+      if (video.paused) {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+      }
+    } catch (e) {}
+  }
+}
+
+function disableKeepAwake() {
+  if (wakeLockSentinel) {
+    try {
+      wakeLockSentinel.release();
+    } catch (e) {}
+    wakeLockSentinel = null;
+  }
+  if (noSleepVideo && !noSleepVideo.paused) {
+    try {
+      noSleepVideo.pause();
+    } catch (e) {}
+  }
+}
+
+function initScreenWakeLock() {
+  updateWakeLockButtonUI();
+
+  const btn = document.getElementById('btnWakeLock');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      wakeLockUserInteracted = true;
+      const next = !isKeepAwakeEnabled();
+      setKeepAwakeEnabled(next);
+      triggerHaptic(15);
+      if (typeof showToast === 'function') {
+        showToast(next ? '☀️ Ekran kilidi önleme aktif (ekran kapanmayacak)' : '🌙 Ekran kilidi önleme kapatıldı');
+      }
+    });
+  }
+
+  if (isKeepAwakeEnabled()) {
+    enableKeepAwake(false);
+  }
+
+  const handleFirstInteraction = () => {
+    wakeLockUserInteracted = true;
+    if (isKeepAwakeEnabled()) {
+      enableKeepAwake(true);
+    }
+  };
+
+  document.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
+  document.addEventListener('touchstart', handleFirstInteraction, { passive: true });
+  document.addEventListener('keydown', handleFirstInteraction, { passive: true });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isKeepAwakeEnabled()) {
+      enableKeepAwake(false);
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (isKeepAwakeEnabled()) {
+      enableKeepAwake(false);
+    }
+  });
+}
+
+// ==========================================================================
 // UYGULAMA BAŞLATMA
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', async () => {
@@ -1607,6 +1759,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   cleanDuplicatePlayersAcrossTables();
   initSliderNavigation();
   initEventListeners();
+  initScreenWakeLock();
   renderAll();
   renderTableBar();
   renderTableSetupUI();
