@@ -397,6 +397,8 @@ def get_local_ip() -> str:
 class KingHTTPHandler(http.server.SimpleHTTPRequestHandler):
     """Statik dosya ve canlı senkronizasyon REST API işleyicisi."""
 
+    timeout = 15
+
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
         ".json": "application/json",
@@ -925,12 +927,15 @@ def main():
     port = DEFAULT_PORT
     local_ip = get_local_ip()
 
-    # Port doluluğu durumunda alternatif port dene
-    socketserver.TCPServer.allow_reuse_address = True
+    # Çoklu iş parçacıklı HTTP sunucusu (tek bir yavaş/yarım bağlantının tüm sunucuyu kilitlemesini önler)
+    class ReusableThreadingHTTPServer(http.server.ThreadingHTTPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
     server = None
     while port < DEFAULT_PORT + 20:
         try:
-            server = socketserver.TCPServer(("", port), KingHTTPHandler)
+            server = ReusableThreadingHTTPServer(("", port), KingHTTPHandler)
             SERVER_PORT = port
             break
         except OSError:
