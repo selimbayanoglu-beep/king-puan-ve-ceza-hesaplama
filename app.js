@@ -1601,7 +1601,7 @@ function triggerHaptic(duration = 20) {
 // EKRAN KİLİTLENMESİNİ ÖNLEME (WAKE LOCK API + HTTP SESSİZ VİDEO YEDEĞİ)
 // ==========================================================================
 const WAKE_LOCK_STORAGE_KEY = 'king_keep_screen_awake';
-const NOSLEEP_MP4_DATA_URI = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMWbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAA+gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAkF0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAA+gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAIAAAACAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAPoAAAAAAABAAAAAAG5bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAQABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABZG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAASRzdGJsAAAAwHN0c2QAAAAAAAAAAQAAALBhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAIAAgBIAAAASAAAAAAAAAABFExhdmM2My4xLjEwMiBsaWJ4MjY0AAAAAAAAAAAAAAAAGP//AAAANmF2Y0MBZAAK/+EAGWdkAAqs2V+IiMBEAAADAAQAAAMACDxIllgBAAZo6+PLIsD9+PgAAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAFigAAAAAAAAAGHN0dHMAAAAAAAAAAQAAAAEAAEAAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAABAAAAAQAAABRzdHN6AAAAAAAAAsUAAAABAAAAFHN0Y28AAAAAAAAAAQAAA0YAAABhdWR0YQAAAFltZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAACxpbHN0AAAAJKl0b28AAAAcZGF0YQAAAAEAAAAATGF2ZjYzLjEuMTAyAAAACGZyZWUAAALNbWRhdAAAAq0GBf//qdxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjUgcjMyMjIgYjM1NjA1YSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjUgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpbW5zOiBjYWJhYz0xIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMTMgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NDAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAAEGWIhAAV//73ye/Apuvb34E=';
+const NOSLEEP_MP4_DATA_URI = 'data:video/mp4;base64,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';
 
 let wakeLockSentinel = null;
 let noSleepVideo = null;
@@ -1646,13 +1646,17 @@ function ensureNoSleepVideo() {
   video.setAttribute('webkit-playsinline', '');
   video.setAttribute('muted', '');
   video.setAttribute('loop', '');
+  video.setAttribute('autoplay', '');
   video.setAttribute('aria-hidden', 'true');
   video.muted = true;
   video.loop = true;
+  video.autoplay = true;
   video.playsInline = true;
   video.preload = 'auto';
   video.src = NOSLEEP_MP4_DATA_URI;
-  video.style.cssText = 'position:fixed;width:1px;height:1px;top:-10px;left:-10px;opacity:0.001;pointer-events:none;z-index:-1;';
+  // iOS Safari ve Android Chrome görünür alan (viewport) dışındaki veya
+  // z-index:-1 / aşırı düşük opacity'li videoları optimize edip wake-lock'u düşürebilir.
+  video.style.cssText = 'position:fixed;width:2px;height:2px;top:0;left:0;opacity:0.01;pointer-events:none;z-index:1;';
   document.body.appendChild(video);
   noSleepVideo = video;
   return noSleepVideo;
@@ -1677,14 +1681,31 @@ async function enableKeepAwake(fromUserGesture = false) {
     }
   }
 
-  // 2) HTTP veya Wake Lock desteklemeyen cihazlar için sessiz döngülü video yedeği
+  // 2) HTTP veya Wake Lock desteklemeyen cihazlar için sessiz sesli döngülü video yedeği
   if (!wakeLockSentinel && (fromUserGesture || wakeLockUserInteracted)) {
     try {
       const video = ensureNoSleepVideo();
       if (video.paused) {
+        // Android Chrome'da HTTP üzerinde ekran kilidini tutabilmek için önce ses kanalı açık (0 dB sessiz AAC) denenir
+        video.muted = !fromUserGesture;
+        video.volume = 0.01;
         const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {});
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              wakeLockUserInteracted = true;
+            })
+            .catch(() => {
+              // Sesli oynatma engellenirse muted fallback ile tekrar dene
+              try {
+                video.muted = true;
+                video.play()
+                  .then(() => { wakeLockUserInteracted = true; })
+                  .catch(() => { wakeLockUserInteracted = false; });
+              } catch (e2) {
+                wakeLockUserInteracted = false;
+              }
+            });
         }
       }
     } catch (e) {}
@@ -1725,16 +1746,18 @@ function initScreenWakeLock() {
     enableKeepAwake(false);
   }
 
-  const handleFirstInteraction = () => {
+  const handleUserInteraction = () => {
     wakeLockUserInteracted = true;
     if (isKeepAwakeEnabled()) {
       enableKeepAwake(true);
     }
   };
 
-  document.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
-  document.addEventListener('touchstart', handleFirstInteraction, { passive: true });
-  document.addEventListener('keydown', handleFirstInteraction, { passive: true });
+  // iOS Safari video.play() için touchend ve click olaylarını kullanıcı etkileşimi sayar
+  document.addEventListener('click', handleUserInteraction, { passive: true });
+  document.addEventListener('touchend', handleUserInteraction, { passive: true });
+  document.addEventListener('pointerdown', handleUserInteraction, { passive: true });
+  document.addEventListener('keydown', handleUserInteraction, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && isKeepAwakeEnabled()) {
@@ -2031,9 +2054,14 @@ async function fetchNetworkInfo(targetTid = currentTableId) {
       // adresi dışarıdan erişilemez olabilir. Telefon bağlantısı için
       // tarayıcının gerçekten açtığı adres her zaman doğru kaynaktır.
       const origin = window.location.origin;
-      serverNetworkUrl = (targetTid && String(targetTid) !== '1')
-        ? `${origin}/?masa=${targetTid}`
-        : (origin || data.url || serverNetworkUrl);
+      const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (isLocalhost && data.url) {
+        serverNetworkUrl = data.url;
+      } else {
+        serverNetworkUrl = (targetTid && String(targetTid) !== '1')
+          ? `${origin}/?masa=${targetTid}`
+          : (origin || data.url || serverNetworkUrl);
+      }
       return data;
     }
   } catch (e) {}
