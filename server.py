@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-DEFAULT_PORT = int(os.environ.get("PORT", 8888))
+DEFAULT_PORT = int(os.environ.get("PORT", 8890))
 DIR_PATH = Path(__file__).resolve().parent
 STATE_FILE = DIR_PATH / "session_state.json"
 ARCHIVE_FILE = DIR_PATH / "games_archive.json"
@@ -394,6 +394,36 @@ def get_local_ip() -> str:
     return "127.0.0.1"
 
 
+def get_tailscale_ip() -> str | None:
+    """Tailscale VPN (100.x.y.z) IPv4 adresini tespit eder."""
+    for bin_path in ("/opt/homebrew/bin/tailscale", "tailscale"):
+        try:
+            out = subprocess.check_output(
+                [bin_path, "ip", "-4"],
+                stderr=subprocess.DEVNULL,
+                timeout=1.5,
+            ).decode().strip()
+            for line in out.splitlines():
+                ip = line.strip()
+                if ip.startswith("100."):
+                    return ip
+        except Exception:
+            pass
+
+    try:
+        out = subprocess.check_output(["ifconfig"], stderr=subprocess.DEVNULL, timeout=1.5).decode()
+        for line in out.splitlines():
+            line = line.strip()
+            if line.startswith("inet 100."):
+                parts = line.split()
+                if len(parts) >= 2:
+                    return parts[1]
+    except Exception:
+        pass
+
+    return None
+
+
 class KingHTTPHandler(http.server.SimpleHTTPRequestHandler):
     """Statik dosya ve canlı senkronizasyon REST API işleyicisi."""
 
@@ -448,14 +478,21 @@ class KingHTTPHandler(http.server.SimpleHTTPRequestHandler):
             table_id = extract_table_id(self)
             sess = TABLE_MANAGER.get_session(table_id)
             local_ip = get_local_ip()
-            table_url = f"http://{local_ip}:{SERVER_PORT}/?masa={table_id}" if str(table_id) != "1" else f"http://{local_ip}:{SERVER_PORT}"
+            tailscale_ip = get_tailscale_ip()
+            preferred_ip = tailscale_ip or local_ip
+            table_url = f"http://{preferred_ip}:{SERVER_PORT}/?masa={table_id}" if str(table_id) != "1" else f"http://{preferred_ip}:{SERVER_PORT}"
+            tailscale_url = None
+            if tailscale_ip:
+                tailscale_url = f"http://{tailscale_ip}:{SERVER_PORT}/?masa={table_id}" if str(table_id) != "1" else f"http://{tailscale_ip}:{SERVER_PORT}"
             data = {
                 "localIp": local_ip,
+                "tailscaleIp": tailscale_ip,
                 "port": SERVER_PORT,
                 "tableId": table_id,
                 "tableName": sess.table_name,
                 "url": table_url,
-                "baseUrl": f"http://{local_ip}:{SERVER_PORT}",
+                "tailscaleUrl": tailscale_url,
+                "baseUrl": f"http://{preferred_ip}:{SERVER_PORT}",
                 "version": sess.version,
             }
             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -945,11 +982,15 @@ def main():
         print("[HATA] Uygun port bulunamadı!")
         sys.exit(1)
 
+    tailscale_ip = get_tailscale_ip()
+
     print("=" * 64)
     print("👑 KING PUAN & CEZA HESAPLAMA — ÇOKLU CİHAZ CANLI SENKRONİZASYON")
     print("=" * 64)
     print(f"📍 Bu Bilgisayarda:              http://localhost:{SERVER_PORT}")
-    print(f"📱 Telefon Girişi (Android/iOS):  http://{local_ip}:{SERVER_PORT}")
+    print(f"📱 Yerel Ağ (Wi-Fi):             http://{local_ip}:{SERVER_PORT}")
+    if tailscale_ip:
+        print(f"🌐 Tailscale (Uzaktan/Mobil):    http://{tailscale_ip}:{SERVER_PORT}")
     print("=" * 64)
     print("✨ Tüm telefonlar ve tabletler aynı çeteye canlı olarak bağlanır!")
     print("Durdurmak için: Ctrl + C\n")
